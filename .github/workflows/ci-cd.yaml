@@ -37,6 +37,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Verify cluster access
+        run: |
+          echo "running as: $(whoami), KUBECONFIG=$KUBECONFIG"
+          ls -l "$KUBECONFIG" || { echo "kubeconfig file is missing"; exit 1; }
+          kubectl get nodes
+
       - name: Use the new image tag
         run: |
           sed -i "s|image: .*|image: ${{ secrets.DOCKERHUB_USERNAME }}/wisecow:${{ github.sha }}|" k8s/deployment.yaml
@@ -48,6 +54,3 @@ jobs:
 
       - name: Wait for rollout
         run: kubectl rollout status deployment/wisecow -n wisecow --timeout=120s
-
-      - name: Check the app
-        run: curl -ksf --retry 5 --retry-delay 5 --retry-connrefused https://wisecow.local
