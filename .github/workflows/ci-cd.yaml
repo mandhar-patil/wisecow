@@ -1,0 +1,49 @@
+name: CI-CD
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - README.md
+      - screenshots/**
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Login to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and push image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ secrets.DOCKERHUB_USERNAME }}/wisecow:latest
+            ${{ secrets.DOCKERHUB_USERNAME }}/wisecow:${{ github.sha }}
+
+  deploy:
+    needs: build
+    runs-on: self-hosted   # runs on my machine where the kind cluster is
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Use the new image tag
+        run: |
+          sed -i "s|image: .*|image: ${{ secrets.DOCKERHUB_USERNAME }}/wisecow:${{ github.sha }}|" k8s/deployment.yaml
+
+      - name: Deploy to kind
+        run: kubectl apply -f k8s/
+
+      - name: Wait for rollout
+        run: kubectl rollout status deployment/wisecow --timeout=120s
+
+      - name: Check the app
+        run: curl -ksf https://wisecow.local
