@@ -31,7 +31,7 @@ jobs:
 
   deploy:
     needs: build
-    runs-on: self-hosted   # runs on my machine where the kind cluster is
+    runs-on: self-hosted   
     steps:
       - uses: actions/checkout@v4
 
