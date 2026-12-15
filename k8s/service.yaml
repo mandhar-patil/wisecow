@@ -2,7 +2,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: wisecow
-  namespace: Wisecow
+  namespace: wisecow
 spec:
   type: ClusterIP
   selector:
