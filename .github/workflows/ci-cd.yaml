@@ -32,21 +32,12 @@ jobs:
   deploy:
     needs: build
     runs-on: self-hosted
-    env:
-      KIND_CLUSTER_NAME: kind   # change if your cluster has a different name (see: kind get clusters)
     steps:
       - uses: actions/checkout@v4
 
       - name: Use the new image tag
         run: |
           sed -i "s|image: .*|image: ${{ secrets.DOCKERHUB_USERNAME }}/wisecow:${{ github.sha }}|" k8s/deployment.yaml
-
-      - name: Set up kubeconfig for kind
-        run: |
-          mkdir -p "$HOME/.kube"
-          kind get kubeconfig --name "$KIND_CLUSTER_NAME" > "$HOME/.kube/config"
-          chmod 600 "$HOME/.kube/config"
-          kubectl cluster-info
 
       - name: Deploy to kind
         run: |
