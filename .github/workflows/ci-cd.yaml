@@ -31,7 +31,9 @@ jobs:
 
   deploy:
     needs: build
-    runs-on: self-hosted   
+    runs-on: self-hosted
+    env:
+      KIND_CLUSTER_NAME: kind   # change if your cluster has a different name (see: kind get clusters)
     steps:
       - uses: actions/checkout@v4
 
@@ -39,11 +41,20 @@ jobs:
         run: |
           sed -i "s|image: .*|image: ${{ secrets.DOCKERHUB_USERNAME }}/wisecow:${{ github.sha }}|" k8s/deployment.yaml
 
+      - name: Set up kubeconfig for kind
+        run: |
+          mkdir -p "$HOME/.kube"
+          kind get kubeconfig --name "$KIND_CLUSTER_NAME" > "$HOME/.kube/config"
+          chmod 600 "$HOME/.kube/config"
+          kubectl cluster-info
+
       - name: Deploy to kind
-        run: kubectl apply -f k8s/
+        run: |
+          kubectl apply -f k8s/namespace.yaml
+          kubectl apply -f k8s/
 
       - name: Wait for rollout
-        run: kubectl rollout status deployment/wisecow  -n Wisecow --timeout=120s
+        run: kubectl rollout status deployment/wisecow -n wisecow --timeout=120s
 
       - name: Check the app
-        run: curl -ksf https://wisecow.local
+        run: curl -ksf --retry 5 --retry-delay 5 --retry-connrefused https://wisecow.local
