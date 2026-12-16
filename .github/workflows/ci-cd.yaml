@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths-ignore:
       - README.md
-      - screenshots/**
+      - shell-scripts/**
   workflow_dispatch:
 
 jobs:
